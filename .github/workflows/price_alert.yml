@@ -27,5 +27,5 @@ jobs:
           WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
           # Optional: Set this if your server is not Weltrade-Live
-          # WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
+          WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
         run: python check_alerts.py
