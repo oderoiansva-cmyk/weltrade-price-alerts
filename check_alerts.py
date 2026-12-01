@@ -9,6 +9,8 @@ NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts"
 ALERT_STATE_FILE = "alerts.json"
 WELTRADE_LOGIN = int(os.environ["WELTRADE_LOGIN"])
 WELTRADE_PASSWORD = os.environ["WELTRADE_PASSWORD"]
+WELTRADE_SERVER = os.environ.get("WELTRADE_SERVER", "Weltrade-Real")
+
 
 async def check_prices():
     """Connects to MT5 WebSocket, checks active alerts, and sends notifications."""
@@ -28,20 +30,25 @@ async def check_prices():
 
     # The async with block CONNECTS automatically on entry
     async with client:
-        # Now the transport is ready — login works
+        # Login — the server name is passed here, as a keyword argument
         await client.login(
             login=WELTRADE_LOGIN,
             password=WELTRADE_PASSWORD,
+            server=WELTRADE_SERVER,
         )
+        print(f"✅ Login successful on server {WELTRADE_SERVER}")
 
-        # Load symbol cache
+        # Load symbol cache so we can match symbol names exactly
         await client.load_symbols()
 
         # Subscribe to active symbols
         symbols_to_watch = list({a["symbol"] for a in active_alerts})
         valid_symbols = [s for s in symbols_to_watch if s in client.symbol_names]
+
         if not valid_symbols:
             print("None of the configured symbols were found. Check your alerts.json.")
+            print(f"Configured symbols: {symbols_to_watch}")
+            print(f"First 20 available symbols: {client.symbol_names[:20]}")
             return
 
         await client.subscribe_symbols(valid_symbols)
@@ -70,8 +77,6 @@ async def check_prices():
                 )
             else:
                 print(f"Checked {symbol}: current {current_price}, target {direction} {target} – no trigger.")
-
-    # No manual disconnect needed — the async with block closes the connection automatically
 
 
 def send_persistent_notification(message):
