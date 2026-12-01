@@ -3,8 +3,8 @@
     "id": "fx_vol_20",
     "symbol": "FX Vol 20",
     "direction": "above",
-    "target": 0.0,
-    "active": false
+    "target": 115896.38,
+    "active": true
   },
   {
     "id": "fx_vol_60",
