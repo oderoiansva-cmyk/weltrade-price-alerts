@@ -5,7 +5,7 @@ import requests
 from pymt5 import MT5WebClient
 
 # --- Configuration ---
-NTFY_TOPIC = "https://ntfy.sh/your_unique_topic_here"  # Replace with your topic
+NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts
 ALERT_STATE_FILE = "alerts.json"  # Tracks active/inactive alerts
 WELTRADE_LOGIN = int(os.environ["WELTRADE_LOGIN"])
 WELTRADE_PASSWORD = os.environ["WELTRADE_PASSWORD"]
