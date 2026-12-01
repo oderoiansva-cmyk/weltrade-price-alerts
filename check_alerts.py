@@ -9,7 +9,6 @@ NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts"
 ALERT_STATE_FILE = "alerts.json"
 WELTRADE_LOGIN = int(os.environ["WELTRADE_LOGIN"])
 WELTRADE_PASSWORD = os.environ["WELTRADE_PASSWORD"]
-WELTRADE_SERVER = os.environ.get("WELTRADE_SERVER", "Weltrade-Real")
 
 
 async def check_prices():
@@ -22,26 +21,21 @@ async def check_prices():
         print("No active alerts. Exiting.")
         return
 
-    # Create the client object (does not connect yet)
     client = MT5WebClient(
         uri="wss://web.metatrader.app/terminal",
         auto_reconnect=True,
     )
 
-    # The async with block CONNECTS automatically on entry
     async with client:
-        # Login — the server name is passed here, as a keyword argument
+        # login() only takes login and password — NO server argument
         await client.login(
             login=WELTRADE_LOGIN,
             password=WELTRADE_PASSWORD,
-            server=WELTRADE_SERVER,
         )
-        print(f"✅ Login successful on server {WELTRADE_SERVER}")
+        print("✅ Login successful")
 
-        # Load symbol cache so we can match symbol names exactly
         await client.load_symbols()
 
-        # Subscribe to active symbols
         symbols_to_watch = list({a["symbol"] for a in active_alerts})
         valid_symbols = [s for s in symbols_to_watch if s in client.symbol_names]
 
@@ -52,7 +46,7 @@ async def check_prices():
             return
 
         await client.subscribe_symbols(valid_symbols)
-        await asyncio.sleep(3)  # Wait for ticks
+        await asyncio.sleep(3)
 
         for alert in active_alerts:
             symbol = alert["symbol"]
@@ -80,7 +74,6 @@ async def check_prices():
 
 
 def send_persistent_notification(message):
-    """Sends an urgent notification that will ring until dismissed."""
     headers = {
         "Title": "Weltrade SyntX Price Alert",
         "Priority": "urgent",
