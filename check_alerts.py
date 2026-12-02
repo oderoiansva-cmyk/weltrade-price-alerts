@@ -19,7 +19,7 @@ SERVER = os.environ["WELTRADE_SERVER"]
 TERMINAL_PATH = r"C:\MT5\terminal64.exe"
 
 ALERTS_FILE = "alerts.json"
-NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts"
+NTFY_TOPIC = "https://ntfy.sh/AetherPulse-7Q9M4X"
 
 PRICE_WAIT_SECONDS = 30
 PRICE_POLL_INTERVAL = 2
@@ -52,16 +52,19 @@ def send_notification(alert, current_price):
         "%Y-%m-%d %H:%M:%S UTC"
     )
 
-    title = f"WELTRADE ALERT: {symbol}"
+    title = f"AETHERPULSE ALERT: {symbol}"
 
     message = (
-        f"Symbol: {symbol}\n"
+        f"AEtherPulse Market Surveillance\n"
+        f"================================\n\n"
+        f"Instrument: {symbol}\n"
         f"Current Bid: {current_price:,.2f}\n"
         f"Target: {target:,.2f}\n"
         f"Condition: PRICE {direction.upper()} TARGET\n"
         f"Time: {timestamp}\n\n"
-        f"Reminder: This notification repeats on each "
-        f"successful five-minute check while the condition "
+        f"Automated monitoring notification.\n"
+        f"This alert repeats on each successful "
+        f"five-minute check while the condition "
         f"remains true."
     )
 
@@ -167,7 +170,7 @@ def get_live_prices(symbols):
 
 def main():
     print("===================================")
-    print("WELTRADE PRICE ALERT ENGINE")
+    print("AETHERPULSE PRICE ALERT ENGINE")
     print("===================================")
 
     alerts = load_alerts()
@@ -284,10 +287,6 @@ def main():
     finally:
         mt5.shutdown()
         print("\nMT5 connection closed.")
-
-    # ======================================
-    # FINAL RESULTS
-    # ======================================
 
     print("\n===================================")
     print("ALERT CHECK SUMMARY")
