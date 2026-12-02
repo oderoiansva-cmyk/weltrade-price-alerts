@@ -1,51 +1,17 @@
+
 [
   {
-    "id": "fx_vol_20",
-    "symbol": "FX Vol 20",
+    "id": "alert_1",
+    "symbol": "Volatility 75 Index",
     "direction": "above",
-    "target": 115896.38,
+    "target": 15000.0,
     "active": true
   },
   {
-    "id": "fx_vol_60",
-    "symbol": "FX Vol 60",
-    "direction": "above",
-    "target": 0.0,
-    "active": false
-  },
-  {
-    "id": "fx_vol_80",
-    "symbol": "FX Vol 80",
-    "direction": "above",
-    "target": 0.0,
-    "active": false
-  },
-  {
-    "id": "fx_vol_99",
-    "symbol": "FX Vol 99",
-    "direction": "above",
-    "target": 0.0,
-    "active": false
-  },
-  {
-    "id": "sfx_vol_20",
-    "symbol": "SFX Vol 20",
-    "direction": "above",
-    "target": 0.0,
-    "active": false
-  },
-  {
-    "id": "sfx_vol_40",
-    "symbol": "SFX Vol 40",
-    "direction": "above",
-    "target": 0.0,
-    "active": false
-  },
-  {
-    "id": "sfx_vol_99",
-    "symbol": "SFX Vol 99",
-    "direction": "above",
-    "target": 0.0,
+    "id": "alert_2",
+    "symbol": "Boom 500 Index",
+    "direction": "below",
+    "target": 12000.0,
     "active": false
   }
 ]
