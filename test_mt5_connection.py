@@ -1,4 +1,4 @@
-<CodeBlock language="python" editable>
+
 import os
 import MetaTrader5 as mt5
 
@@ -45,4 +45,3 @@ print("CONNECTION TEST PASSED")
 print("===================================")
 
 mt5.shutdown()
-</CodeBlock>
