@@ -1,50 +1,49 @@
 
-name: Weltrade SyntX Price Alerts
+name: Weltrade SyntX - Phase 1 Windows Test
 
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  check-prices:
-    runs-on: ubuntu-latest
+  windows-preflight:
+    name: Test Windows and MT5 Python
+    runs-on: windows-latest
 
     steps:
-      # 1. Download repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Configure Python
-      - name: Set up Python
+      - name: Install Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      # 3. Install dependencies
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      # 4. Inspect MT5 payload construction
-      - name: Inspect MT5 payload construction
+      - name: Verify Windows environment
+        shell: pwsh
         run: |
-          python - <<'PY'
-          import inspect
-          from pymt5 import MT5WebClient
+          Write-Host "==================================="
+          Write-Host "WELTRADE SYNTX - PHASE 1"
+          Write-Host "==================================="
 
-          print("===================================")
-          print("MT5 PAYLOAD CONSTRUCTION")
-          print("===================================")
+          Write-Host "Operating System:"
+          Get-CimInstance Win32_OperatingSystem |
+            Select-Object Caption, Version
 
-          print("\n--- LOGIN PAYLOAD BUILDER ---")
-          print(inspect.getsource(MT5WebClient._build_login_payload))
+          Write-Host "Architecture:"
+          [System.Environment]::Is64BitOperatingSystem
 
-          print("\n--- PASSWORD PROCESSING METHOD ---")
-          print(inspect.getsource(MT5WebClient._split_password_blob))
+          Write-Host "Python:"
+          python --version
 
-          print("\nPayload source inspection completed.")
-          PY
+      - name: Install official MT5 Python package
+        run: python -m pip install MetaTrader5
 
-      # 5. Keep actual price-alert execution paused
-      - name: Pause price alert execution
-        run: echo "Authentication diagnostic only. Price alerts temporarily paused."
+      - name: Verify MT5 Python package
+        run: |
+          python -c "import platform, importlib.metadata, MetaTrader5 as mt5; print('==================================='); print('MT5 PACKAGE TEST'); print('==================================='); print('Windows:', platform.platform()); print('Python package:', importlib.metadata.version('MetaTrader5')); print('Module loaded:', mt5.__name__); print('Module location:', mt5.__file__); print('PHASE 1 PACKAGE TEST PASSED')"
+
+      - name: Complete
+        run: echo "Windows runner and official MT5 Python package are ready for the next test."
