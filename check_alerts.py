@@ -161,48 +161,31 @@ async def check_prices():
 
         available_symbols = set(symbols.keys())
 
-        # Verify requested instruments
+                # Verify ALL configured instruments
 
-        valid_alerts = []
-        missing_symbols = []
+        valid_symbols = set(symbols.keys())
 
-        for alert in active_alerts:
+        print("\nINSTRUMENT DISCOVERY:")
 
+        for alert in alerts:
             symbol = alert["symbol"]
 
-            if symbol in available_symbols:
-                valid_alerts.append(alert)
+            if symbol in valid_symbols:
                 print(f"FOUND: {symbol}")
-
             else:
-                missing_symbols.append(symbol)
                 print(f"NOT FOUND: {symbol}")
 
-        # Report missing instruments
-
-        if missing_symbols:
-
-            print("\nMissing configured instruments:")
-
-            for symbol in missing_symbols:
-                print(f"- {symbol}")
-
-            print(
-                "\nCheck the exact names returned by "
-                "your Weltrade MT5 account."
-            )
-
-        # If no alerts are active, stop after
-        # successful authentication and symbol discovery.
+        valid_alerts = [
+            alert for alert in active_alerts
+            if alert["symbol"] in valid_symbols
+        ]
 
         if not active_alerts:
-
             print("\nNo active alerts.")
-            print("MT5 connection and symbol discovery completed.")
+            print("Authentication and symbol discovery completed.")
             return
 
         if not valid_alerts:
-
             raise RuntimeError(
                 "None of the active alert symbols are available."
             )
