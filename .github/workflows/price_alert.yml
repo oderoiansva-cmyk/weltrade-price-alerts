@@ -1,5 +1,5 @@
 
-name: Weltrade SyntX - Phase 2 Installation Diagnostic
+name: Weltrade SyntX Price Alerts
 
 on:
   workflow_dispatch:
@@ -8,17 +8,24 @@ permissions:
   contents: read
 
 jobs:
-  install-mt5:
+  check-prices:
     runs-on: windows-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Download official Weltrade MT5 installer
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
 
           $installer = "$env:RUNNER_TEMP\weltrade5setup.exe"
-
           $url = "https://download.terminal.free/cdn/web/weltrade.ltd/mt5/weltrade5setup.exe"
 
           Invoke-WebRequest -Uri $url -OutFile $installer
@@ -37,15 +44,15 @@ jobs:
 
           Write-Host "Installer download and signature verified."
 
-      - name: Run MT5 installer and diagnose
+      - name: Install MT5 terminal
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+
           $installer = "$env:RUNNER_TEMP\weltrade5setup.exe"
           $installDir = "C:\MT5"
 
           New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-
-          Write-Host "Starting unattended MT5 installation..."
 
           $process = Start-Process `
             -FilePath $installer `
@@ -57,45 +64,30 @@ jobs:
 
           Start-Sleep -Seconds 5
 
-          Write-Host "Checking installation directory..."
-
           $terminal = Get-ChildItem `
             -Path $installDir `
             -Filter "terminal64.exe" `
-            -Recurse `
-            -ErrorAction SilentlyContinue |
+            -Recurse |
             Select-Object -First 1
 
-          if ($terminal) {
-            Write-Host "MT5 TERMINAL FOUND"
-            Write-Host "Path: $($terminal.FullName)"
-            Write-Host "Version: $((Get-Item $terminal.FullName).VersionInfo.FileVersion)"
-            Write-Host "PHASE 2 INSTALLATION PASSED"
-          }
-          else {
-            Write-Host "MT5 TERMINAL NOT FOUND"
-
-            Write-Host "Contents of C:\MT5:"
-            Get-ChildItem $installDir -Force -ErrorAction SilentlyContinue |
-              Select-Object Name, Length, LastWriteTime |
-              Format-Table -AutoSize
-
-            Write-Host "Recent installer-related temporary files:"
-
-            Get-ChildItem $env:TEMP -File -ErrorAction SilentlyContinue |
-              Where-Object {
-                $_.LastWriteTime -gt (Get-Date).AddMinutes(-10)
-              } |
-              Sort-Object LastWriteTime -Descending |
-              Select-Object -First 20 Name, Length, LastWriteTime |
-              Format-Table -AutoSize
-
-            throw "MT5 installation was not verified. Diagnostic information collected."
+          if (!$terminal) {
+            throw "MT5 terminal was not found."
           }
 
-      - name: Verify official Python integration
-        if: success()
+          Write-Host "MT5 terminal found: $($terminal.FullName)"
+
+      - name: Install Python dependencies
         run: |
-          python -m pip install MetaTrader5
+          python -m pip install --upgrade pip
+          python -m pip install MetaTrader5 requests
 
-          python -c "import MetaTrader5 as mt5; print('Package:', mt5.__name__); print('Version:', mt5.__version__); print('PHASE 2 COMPLETE')"
+      - name: Verify MT5 Python integration
+        run: |
+          python -c "import MetaTrader5 as mt5; print('MetaTrader5 version:', mt5.__version__)"
+
+      - name: Run price alert diagnostic
+        env:
+          WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
+          WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
+          WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
+        run: python -u test_mt5_connection.py
