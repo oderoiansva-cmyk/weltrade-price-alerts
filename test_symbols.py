@@ -1,6 +1,6 @@
 
 import os
-import re
+import time
 import MetaTrader5 as mt5
 
 LOGIN = int(os.environ["WELTRADE_LOGIN"])
@@ -19,11 +19,8 @@ WATCHLIST = [
     "SFX Vol 99",
 ]
 
-def normalize(value):
-    return re.sub(r"[^a-z0-9]", "", value.lower())
-
 print("===================================")
-print("WELTRADE SYNTX SYMBOL DISCOVERY")
+print("WELTRADE LIVE PRICE TEST")
 print("===================================")
 
 if not mt5.initialize(
@@ -33,48 +30,60 @@ if not mt5.initialize(
     server=SERVER,
     timeout=60000
 ):
-    print("MT5 INITIALIZATION FAILED:", mt5.last_error())
+    print("INITIALIZATION FAILED:", mt5.last_error())
     raise SystemExit(1)
 
-available = mt5.symbols_get()
+terminal = mt5.terminal_info()
 
-if available is None:
-    print("SYMBOL DISCOVERY FAILED:", mt5.last_error())
-    mt5.shutdown()
-    raise SystemExit(1)
+print("Terminal connected:", terminal.connected if terminal else "Unknown")
+print("Server:", SERVER)
 
-print("Total server symbols:", len(available))
+print("\nSelecting seven instruments...")
 
-for requested in WATCHLIST:
-    target = normalize(requested)
+for symbol in WATCHLIST:
+    if not mt5.symbol_select(symbol, True):
+        print("SELECTION FAILED:", symbol, mt5.last_error())
+    else:
+        print("Selected:", symbol)
 
-    matches = [
-        symbol for symbol in available
-        if target in normalize(symbol.name)
-    ]
+print("\nWaiting 20 seconds for market data...")
 
-    print("\nRequested:", requested)
+for second in range(1, 11):
+    time.sleep(2)
+    print("Elapsed:", second * 2, "seconds")
 
-    if not matches:
-        print("No matching broker symbol found.")
+print("\n===================================")
+print("LIVE PRICE RESULTS")
+print("===================================")
+
+successful = 0
+
+for symbol in WATCHLIST:
+    tick = mt5.symbol_info_tick(symbol)
+
+    print("\nSymbol:", symbol)
+
+    if tick is None:
+        print("Tick unavailable:", mt5.last_error())
         continue
 
-    for symbol in matches:
-        selected = mt5.symbol_select(symbol.name, True)
-        tick = mt5.symbol_info_tick(symbol.name)
+    print("Bid:", tick.bid)
+    print("Ask:", tick.ask)
+    print("Last:", tick.last)
+    print("Tick timestamp:", tick.time)
+    print("Timestamp milliseconds:", tick.time_msc)
 
-        print("Broker symbol:", symbol.name)
-        print("Selectable:", selected)
+    if tick.time_msc > 0 and (tick.bid > 0 or tick.ask > 0 or tick.last > 0):
+        print("LIVE PRICE RECEIVED")
+        successful += 1
+    else:
+        print("NO VALID PRICE TICK YET")
 
-        if tick is not None:
-            print("Bid:", tick.bid)
-            print("Ask:", tick.ask)
-            print("Last:", tick.last)
-        else:
-            print("Tick unavailable:", mt5.last_error())
+print("\n===================================")
+print("VALID PRICE COUNT:", successful, "OF", len(WATCHLIST))
+print("===================================")
 
 mt5.shutdown()
 
-print("\n===================================")
-print("SYMBOL DISCOVERY COMPLETE")
-print("===================================")
+if successful == 0:
+    raise SystemExit("No valid price ticks received.")
