@@ -1,7 +1,7 @@
 
 import os
 import json
-import sys
+import time
 from datetime import datetime, timezone
 
 import MetaTrader5 as mt5
@@ -19,16 +19,14 @@ SERVER = os.environ["WELTRADE_SERVER"]
 TERMINAL_PATH = r"C:\MT5\terminal64.exe"
 
 ALERTS_FILE = "alerts.json"
-
 NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts"
 
-# GitHub Actions checks this script every five minutes.
-# Therefore, reminders are sent on every successful check
-# while the price remains beyond the target.
+PRICE_WAIT_SECONDS = 30
+PRICE_POLL_INTERVAL = 2
 
 
 # ==========================================
-# LOAD ALERT CONFIGURATION
+# LOAD ALERTS
 # ==========================================
 
 def load_alerts():
@@ -62,8 +60,9 @@ def send_notification(alert, current_price):
         f"Target: {target:,.2f}\n"
         f"Condition: PRICE {direction.upper()} TARGET\n"
         f"Time: {timestamp}\n\n"
-        f"This alert will repeat on each successful "
-        f"five-minute check while the condition remains true."
+        f"Reminder: This notification repeats on each "
+        f"successful five-minute check while the condition "
+        f"remains true."
     )
 
     response = requests.post(
@@ -85,7 +84,7 @@ def send_notification(alert, current_price):
 
 
 # ==========================================
-# CHECK PRICE AGAINST TARGET
+# CHECK TARGET CONDITION
 # ==========================================
 
 def condition_is_met(direction, current_price, target):
@@ -98,6 +97,68 @@ def condition_is_met(direction, current_price, target):
     raise ValueError(
         f"Unsupported alert direction: {direction}"
     )
+
+
+# ==========================================
+# WAIT FOR LIVE MARKET PRICES
+# ==========================================
+
+def get_live_prices(symbols):
+    print("\nSelecting active instruments...")
+
+    valid_symbols = []
+
+    for symbol in symbols:
+        if mt5.symbol_select(symbol, True):
+            print("Selected:", symbol)
+            valid_symbols.append(symbol)
+        else:
+            print(
+                f"SELECTION FAILED: {symbol} - "
+                f"{mt5.last_error()}"
+            )
+
+    print("\nWaiting for live market prices...")
+    print(f"Maximum wait: {PRICE_WAIT_SECONDS} seconds")
+
+    live_prices = {}
+    start_time = time.monotonic()
+
+    while time.monotonic() - start_time < PRICE_WAIT_SECONDS:
+
+        for symbol in valid_symbols:
+            if symbol in live_prices:
+                continue
+
+            tick = mt5.symbol_info_tick(symbol)
+
+            if (
+                tick is not None
+                and tick.time_msc > 0
+                and tick.bid > 0
+            ):
+                live_prices[symbol] = float(tick.bid)
+
+                print(
+                    f"LIVE PRICE RECEIVED: {symbol} - "
+                    f"{tick.bid:,.2f}"
+                )
+
+        if len(live_prices) == len(valid_symbols):
+            break
+
+        remaining = PRICE_WAIT_SECONDS - (
+            time.monotonic() - start_time
+        )
+
+        print(
+            f"Waiting... {max(0, int(remaining))} seconds remaining. "
+            f"Prices received: {len(live_prices)}/{len(valid_symbols)}"
+        )
+
+        time.sleep(PRICE_POLL_INTERVAL)
+
+    return live_prices, valid_symbols
 
 
 # ==========================================
@@ -123,7 +184,6 @@ def main():
         print("No active alerts. Nothing to monitor.")
         return
 
-    # Validate active alerts before connecting.
     for alert in active_alerts:
         if alert.get("direction") not in ("above", "below"):
             raise ValueError(
@@ -134,6 +194,10 @@ def main():
             raise ValueError(
                 f"Missing target for {alert.get('symbol')}"
             )
+
+    symbols = list(dict.fromkeys(
+        alert["symbol"] for alert in active_alerts
+    ))
 
     print("\nConnecting to Weltrade MT5...")
 
@@ -155,43 +219,38 @@ def main():
     errors = []
 
     try:
-        # Select all active instruments.
-        for alert in active_alerts:
-            symbol = alert["symbol"]
+        live_prices, selected_symbols = get_live_prices(symbols)
 
-            if not mt5.symbol_select(symbol, True):
+        for symbol in symbols:
+            if symbol not in selected_symbols:
                 errors.append(
-                    f"{symbol}: Symbol selection failed: "
-                    f"{mt5.last_error()}"
+                    f"{symbol}: Could not select instrument."
+                )
+            elif symbol not in live_prices:
+                errors.append(
+                    f"{symbol}: No live Bid price received "
+                    f"within {PRICE_WAIT_SECONDS} seconds."
                 )
 
-        # Check each active alert.
+        print("\n===================================")
+        print("CHECKING ALERT CONDITIONS")
+        print("===================================")
+
         for alert in active_alerts:
             symbol = alert["symbol"]
             direction = alert["direction"].lower()
             target = float(alert["target"])
 
             print("\n-----------------------------------")
-            print("Checking:", symbol)
+            print("Symbol:", symbol)
             print("Direction:", direction.upper())
             print(f"Target: {target:,.2f}")
 
-            if not mt5.symbol_select(symbol, True):
-                print("SKIPPED: Could not select symbol.")
+            if symbol not in live_prices:
+                print("SKIPPED: Live price unavailable.")
                 continue
 
-            tick = mt5.symbol_info_tick(symbol)
-
-            if tick is None or tick.time_msc <= 0 or tick.bid <= 0:
-                error = (
-                    f"{symbol}: No valid live Bid price. "
-                    f"MT5 error: {mt5.last_error()}"
-                )
-                print(error)
-                errors.append(error)
-                continue
-
-            current_price = float(tick.bid)
+            current_price = live_prices[symbol]
 
             print(f"Current Bid: {current_price:,.2f}")
 
