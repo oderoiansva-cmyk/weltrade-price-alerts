@@ -32,15 +32,15 @@
     "id": "alert_5",
     "symbol": "FX Vol 99",
     "direction": "above",
-    "target": 43846.21,
-    "active": true
+    "target": null,
+    "active": false 
   },
   {
     "id": "alert_6",
     "symbol": "SFX Vol 20",
     "direction": "above",
-    "target": 34698.57,
-    "active": true
+    "target": null,
+    "active": false 
   },
   {
     "id": "alert_7",
