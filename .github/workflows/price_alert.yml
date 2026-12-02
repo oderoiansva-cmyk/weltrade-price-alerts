@@ -1,5 +1,5 @@
 
-name: Weltrade SyntX Price Alerts
+name: Weltrade SyntX - Symbol Discovery
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  check-prices:
+  discover-symbols:
     runs-on: windows-latest
 
     steps:
@@ -85,9 +85,9 @@ jobs:
         run: |
           python -c "import MetaTrader5 as mt5; print('MetaTrader5 version:', mt5.__version__)"
 
-      - name: Run price alert diagnostic
+      - name: Discover Weltrade SyntX symbols
         env:
           WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
           WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
-        run: python -u test_mt5_connection.py
+        run: python -u test_symbols.py
