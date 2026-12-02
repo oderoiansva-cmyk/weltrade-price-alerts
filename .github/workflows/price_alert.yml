@@ -11,22 +11,67 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Inspect MT5 client
-        run: |
-          python -c "import inspect, importlib.metadata; from pymt5 import MT5WebClient; print('Package version:', importlib.metadata.version('mt5-web-client')); print('Login signature:', inspect.signature(MT5WebClient.login))"
-
-      - name: Run price alert script
+      - name: Inspect MT5 login implementation
         env:
           WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
           WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
-        run: python -u check_alerts.py
+        run: |
+          python - <<'PY'
+          import inspect
+          import importlib.metadata
+          from pymt5 import MT5WebClient
+
+          print("===================================")
+          print("WELTRADE MT5 LOGIN DIAGNOSTIC")
+          print("===================================")
+
+          print(
+              "Package version:",
+              importlib.metadata.version("mt5-web-client")
+          )
+
+          print(
+              "Login signature:",
+              inspect.signature(MT5WebClient.login)
+          )
+
+          print("\n--- LOGIN IMPLEMENTATION ---")
+
+          try:
+              print(inspect.getsource(MT5WebClient.login))
+          except (OSError, TypeError) as error:
+              print("Could not retrieve login source:", type(error).__name__)
+
+          print("\n--- CONFIGURATION CHECK ---")
+          print(
+              "Account login configured:",
+              bool(__import__("os").environ.get("WELTRADE_LOGIN"))
+          )
+          print(
+              "Password configured:",
+              bool(__import__("os").environ.get("WELTRADE_PASSWORD"))
+          )
+          print(
+              "Server configured:",
+              __import__("os").environ.get(
+                  "WELTRADE_SERVER", "Not configured"
+              )
+          )
+
+          print("\nDiagnostic completed.")
+          PY
+
+      - name: Pause price alert execution
+        run: echo "Authentication diagnostic only. Price alerts temporarily paused."
