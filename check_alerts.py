@@ -5,41 +5,31 @@ import os
 import sys
 import requests
 
-from pymt5 import MT5WebClient
+from pymt5 import MT5WebClient, AuthenticationError
 
-# ==================================================
+# ==========================================
 # CONFIGURATION
-# ==================================================
+# ==========================================
 
-MT5_SERVER = os.getenv(
-    "PYMT5_SERVER",
-    "wss://web.metatrader.app/terminal"
-)
-
-NTFY_TOPIC = os.getenv("NTFY_TOPIC", "").strip()
+NTFY_TOPIC = "https://ntfy.sh/Weltradesyntxalerts"
 
 ALERT_STATE_FILE = "alerts.json"
 
-WELTRADE_LOGIN = os.getenv("WELTRADE_LOGIN", "").strip()
-WELTRADE_PASSWORD = os.getenv("WELTRADE_PASSWORD", "")
+MT5_URI = "wss://web.metatrader.app/terminal"
 
-# Allow a few seconds for live tick updates.
-TICK_WAIT_SECONDS = 8
+WELTRADE_LOGIN = os.environ.get("WELTRADE_LOGIN", "").strip()
+WELTRADE_PASSWORD = os.environ.get("WELTRADE_PASSWORD", "")
 
-# ==================================================
-# NOTIFICATION SYSTEM
-# ==================================================
+# ==========================================
+# NOTIFICATION FUNCTION
+# ==========================================
 
 def send_persistent_notification(message):
-    """Send an urgent ntfy notification."""
-
-    if not NTFY_TOPIC:
-        raise RuntimeError("NTFY_TOPIC GitHub Secret is missing.")
 
     headers = {
         "Title": "Weltrade SyntX Price Alert",
         "Priority": "urgent",
-        "Tags": "rotating_light",
+        "Tags": "rotating_light"
     }
 
     response = requests.post(
@@ -53,66 +43,60 @@ def send_persistent_notification(message):
 
     print("Notification successfully sent to ntfy.")
 
-# ==================================================
+# ==========================================
 # LOAD ALERT CONFIGURATION
-# ==================================================
+# ==========================================
 
 def load_alerts():
 
     if not os.path.exists(ALERT_STATE_FILE):
         raise FileNotFoundError(
-            f"{ALERT_STATE_FILE} was not found."
+            "alerts.json was not found."
         )
 
-    with open(ALERT_STATE_FILE, "r", encoding="utf-8") as file:
+    with open(ALERT_STATE_FILE, "r") as file:
         alerts = json.load(file)
 
     if not isinstance(alerts, list):
-        raise ValueError("alerts.json must contain a JSON list.")
+        raise ValueError(
+            "alerts.json must contain a JSON list."
+        )
 
     for alert in alerts:
         if alert.get("direction") not in ("above", "below"):
             raise ValueError(
-                f"Invalid direction in alert {alert.get('id')}"
+                f"Invalid direction in alert: {alert.get('id')}"
             )
 
-        if "symbol" not in alert or "target" not in alert:
-            raise ValueError(
-                f"Alert {alert.get('id')} is missing symbol or target."
-            )
-
-        alert["target"] = float(alert["target"])
+        if alert.get("active", False):
+            if alert.get("target") is None:
+                raise ValueError(
+                    f"Set a target price for {alert.get('symbol')}."
+                )
 
     return alerts
 
-# ==================================================
-# MAIN PRICE CHECKING SYSTEM
-# ==================================================
+# ==========================================
+# MAIN PRICE CHECKING FUNCTION
+# ==========================================
 
 async def check_prices():
 
-    print("=" * 50)
+    print("===================================")
     print("WELTRADE SYNTX PRICE ALERT SYSTEM")
-    print("=" * 50)
+    print("===================================")
 
-    # Check credentials before connecting.
+    # Check credentials
 
-    if not WELTRADE_LOGIN or not WELTRADE_LOGIN.isdigit():
+    if not WELTRADE_LOGIN or not WELTRADE_PASSWORD:
         raise ValueError(
-            "WELTRADE_LOGIN is missing or is not numeric."
+            "Missing WELTRADE_LOGIN or WELTRADE_PASSWORD GitHub Secrets."
         )
 
-    if not WELTRADE_PASSWORD:
+    if not WELTRADE_LOGIN.isdigit():
         raise ValueError(
-            "WELTRADE_PASSWORD GitHub Secret is missing."
+            "WELTRADE_LOGIN must contain your numeric MT5 account number."
         )
-
-    if not NTFY_TOPIC:
-        raise ValueError(
-            "NTFY_TOPIC GitHub Secret is missing."
-        )
-
-    # Load alerts.
 
     alerts = load_alerts()
 
@@ -121,69 +105,50 @@ async def check_prices():
         if alert.get("active", False)
     ]
 
-    if not active_alerts:
-        print("No active alerts. Exiting.")
-        return
+    print(f"Configured instruments: {len(alerts)}")
+    print(f"Active price alerts: {len(active_alerts)}")
 
-    print(f"Active alerts: {len(active_alerts)}")
-
-    symbols_to_watch = sorted({
-        alert["symbol"] for alert in active_alerts
-    })
-
-    print("Symbols requested:", symbols_to_watch)
-
-    # Store incoming ticks.
-
-    latest_ticks = {}
-
-    # ==================================================
-    # CONNECT TO MT5
-    # ==================================================
+    # ======================================
+    # INITIALIZE MT5 CONNECTION
+    # ======================================
 
     client = MT5WebClient(
-        uri=MT5_SERVER,
+        uri=MT5_URI,
         timeout=30,
         auto_reconnect=False
     )
 
     async with client:
 
-        print("\nConnecting to MT5 Web Terminal...")
+        print("Connecting to MT5 Web Terminal...")
 
-        # Authenticate.
+        print("WebSocket connected.")
+        print(f"MT5 server build: {client.server_build}")
 
         try:
+
             await client.login(
                 login=int(WELTRADE_LOGIN),
                 password=WELTRADE_PASSWORD
             )
 
-        except Exception as exc:
-            print("\nMT5 AUTHENTICATION FAILED")
-            print("Exception:", type(exc).__name__)
-            print("Details:", str(exc))
-            raise
+        except AuthenticationError as exc:
 
-        print("MT5 authentication successful!")
+            print("MT5 AUTHENTICATION FAILED.")
+            print(f"Server response: {exc}")
 
-        # Retrieve account information.
-
-        account = await client.get_account()
-
-        print("MT5 account connection verified.")
-
-        if isinstance(account, dict):
             print(
-                "Account currency:",
-                account.get("currency", "Not provided")
+                "Check your MT5 trading credentials, "
+                "account type and Web Terminal server."
             )
 
-        # ==================================================
-        # LOAD SYMBOLS
-        # ==================================================
+            raise
 
-        print("\nLoading available MT5 symbols...")
+        print("MT5 AUTHENTICATION SUCCESSFUL.")
+
+        # ==================================
+        # LOAD AVAILABLE SYMBOLS
+        # ==================================
 
         symbols = await client.load_symbols()
 
@@ -192,155 +157,175 @@ async def check_prices():
                 "MT5 returned an empty symbol list."
             )
 
-        print(f"Available symbols loaded: {len(symbols)}")
+        print(f"Successfully loaded {len(symbols)} symbols.")
 
-        available_names = set(symbols.keys())
+        available_symbols = set(symbols.keys())
 
-        valid_symbols = [
-            symbol for symbol in symbols_to_watch
-            if symbol in available_names
-        ]
+        # Verify requested instruments
 
-        missing_symbols = [
-            symbol for symbol in symbols_to_watch
-            if symbol not in available_names
-        ]
+        valid_alerts = []
+        missing_symbols = []
+
+        for alert in active_alerts:
+
+            symbol = alert["symbol"]
+
+            if symbol in available_symbols:
+                valid_alerts.append(alert)
+                print(f"FOUND: {symbol}")
+
+            else:
+                missing_symbols.append(symbol)
+                print(f"NOT FOUND: {symbol}")
+
+        # Report missing instruments
 
         if missing_symbols:
-            print("\nWARNING: Symbols not found:")
+
+            print("\nMissing configured instruments:")
+
             for symbol in missing_symbols:
-                print(" -", symbol)
+                print(f"- {symbol}")
 
-        if not valid_symbols:
-            print("\nNo configured symbols were found.")
-
-            print("\nSimilar available symbols:")
-
-            for name in list(symbols.keys())[:40]:
-                print(" -", name)
-
-            raise RuntimeError(
-                "No valid alert symbols. "
-                "Check the exact names in alerts.json."
+            print(
+                "\nCheck the exact names returned by "
+                "your Weltrade MT5 account."
             )
 
-        print("\nValid symbols:", valid_symbols)
+        # If no alerts are active, stop after
+        # successful authentication and symbol discovery.
 
-        # ==================================================
+        if not active_alerts:
+
+            print("\nNo active alerts.")
+            print("MT5 connection and symbol discovery completed.")
+            return
+
+        if not valid_alerts:
+
+            raise RuntimeError(
+                "None of the active alert symbols are available."
+            )
+
+        # ==================================
         # SUBSCRIBE TO LIVE TICKS
-        # ==================================================
+        # ==================================
 
-        symbol_id_to_name = {
-            symbols[name].symbol_id: name
-            for name in valid_symbols
-        }
+        latest_ticks = {}
 
         def on_ticks(ticks):
 
             for tick in ticks:
 
-                symbol_id = tick.get("symbol_id")
+                symbol = tick.get("symbol")
 
-                symbol_name = (
-                    tick.get("symbol")
-                    or symbol_id_to_name.get(symbol_id)
-                )
-
-                if symbol_name:
-                    latest_ticks[symbol_name] = tick
-
-        # Register callback before subscribing.
+                if symbol:
+                    latest_ticks[symbol] = tick
 
         client.on_tick(on_ticks)
 
-        print("\nSubscribing to live price updates...")
+        symbol_ids = [
+            symbols[alert["symbol"]].symbol_id
+            for alert in valid_alerts
+        ]
 
-        subscription_ids = await client.subscribe_symbols(
-            valid_symbols
+        print("\nSubscribing to live price feeds...")
+
+        subscription = await client.subscribe_ticks_managed(
+            symbol_ids
         )
 
-        print("Subscription request completed.")
-        print("Subscribed symbol IDs:", subscription_ids)
+        async with subscription:
 
-        # Wait for live ticks.
+            # Allow time for initial ticks
 
-        print(
-            f"\nWaiting {TICK_WAIT_SECONDS} seconds for price updates..."
-        )
+            await asyncio.sleep(5)
 
-        await asyncio.sleep(TICK_WAIT_SECONDS)
+            # ==================================
+            # CHECK EACH ACTIVE ALERT
+            # ==================================
 
-        # ==================================================
-        # CHECK PRICE CONDITIONS
-        # ==================================================
+            for alert in valid_alerts:
 
-        print("\nChecking configured alerts...")
+                symbol = alert["symbol"]
+                target = float(alert["target"])
+                direction = alert["direction"]
 
-        for alert in active_alerts:
+                tick = latest_ticks.get(symbol)
 
-            symbol = alert["symbol"]
-            target = alert["target"]
-            direction = alert["direction"]
+                if not tick:
+                    tick = client.symbol_info_tick(symbol)
 
-            tick = latest_ticks.get(symbol)
+                if not tick:
 
-            if not tick:
-                print(
-                    f"WARNING: No live tick received for {symbol}."
-                )
-                continue
+                    print(
+                        f"No live tick received for {symbol}. "
+                        "Skipping."
+                    )
 
-            # Prefer last price when supplied.
-            # Otherwise use bid as the comparison price.
+                    continue
 
-            current_price = tick.get("last")
+                # Use last price when available.
+                # Otherwise use the bid/ask midpoint.
 
-            if not current_price:
-                current_price = tick.get("bid")
+                last = float(tick.get("last") or 0)
+                bid = float(tick.get("bid") or 0)
+                ask = float(tick.get("ask") or 0)
 
-            if not current_price:
-                print(
-                    f"No usable price received for {symbol}."
-                )
-                continue
+                if last > 0:
+                    current_price = last
 
-            current_price = float(current_price)
+                elif bid > 0 and ask > 0:
+                    current_price = (bid + ask) / 2
 
-            triggered = (
-                direction == "above"
-                and current_price >= target
-            ) or (
-                direction == "below"
-                and current_price <= target
-            )
+                elif bid > 0:
+                    current_price = bid
 
-            print(
-                f"\n{symbol}: {current_price} | "
-                f"Target: {direction} {target}"
-            )
+                elif ask > 0:
+                    current_price = ask
 
-            if triggered:
+                else:
+                    print(
+                        f"No usable price for {symbol}. Skipping."
+                    )
+                    continue
 
-                message = (
-                    f"🚨 {symbol}\n"
-                    f"Current price: {current_price}\n"
-                    f"Target: {direction} {target}\n"
-                    f"Alert ID: {alert['id']}"
+                # Compare current price with target
+
+                triggered = (
+                    direction == "above"
+                    and current_price >= target
+                ) or (
+                    direction == "below"
+                    and current_price <= target
                 )
 
-                print("\n🚨 PRICE ALERT TRIGGERED!")
+                if triggered:
 
-                send_persistent_notification(message)
+                    message = (
+                        f"🚨 {symbol}\n"
+                        f"Current price: {current_price}\n"
+                        f"Target: {direction} {target}"
+                    )
 
-            else:
+                    print(message)
 
-                print("Condition not reached.")
+                    send_persistent_notification(message)
 
-        print("\nPrice checking completed successfully.")
+                else:
 
-# ==================================================
+                    print(
+                        f"CHECKED: {symbol} | "
+                        f"Current: {current_price} | "
+                        f"Target: {direction} {target} | "
+                        f"NOT TRIGGERED"
+                    )
+
+        print("\nPrice checking completed.")
+
+# ==========================================
 # EXECUTION
-# ==================================================
+# ==========================================
 
 if __name__ == "__main__":
 
@@ -349,8 +334,6 @@ if __name__ == "__main__":
 
     except Exception as exc:
 
-        print("\nPRICE ALERT SYSTEM FAILED")
-        print("Error type:", type(exc).__name__)
-        print("Error details:", str(exc))
+        print(f"\nSYSTEM ERROR: {type(exc).__name__}: {exc}")
 
         sys.exit(1)
