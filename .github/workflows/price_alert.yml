@@ -29,3 +29,8 @@ jobs:
           # Optional: Set this if your server is not Weltrade-Live
           WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
         run: python check_alerts.py
+      - name: Test MT5 authentication
+        env:
+          WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
+          WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
+        run: python test_connection.py
