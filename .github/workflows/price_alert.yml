@@ -1,15 +1,23 @@
 
-name: Weltrade SyntX - Symbol Discovery
+name: Weltrade SyntX - Price Alerts
 
 on:
   workflow_dispatch:
 
+  schedule:
+    - cron: "*/5 * * * *"
+
 permissions:
   contents: read
 
+concurrency:
+  group: weltrade-price-alerts
+  cancel-in-progress: false
+
 jobs:
-  discover-symbols:
+  monitor-prices:
     runs-on: windows-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -85,9 +93,9 @@ jobs:
         run: |
           python -c "import MetaTrader5 as mt5; print('MetaTrader5 version:', mt5.__version__)"
 
-      - name: Discover Weltrade SyntX symbols
+      - name: Run Weltrade price alert engine
         env:
           WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
           WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
-        run: python -u test_symbols.py
+        run: python -u check_alerts.py
