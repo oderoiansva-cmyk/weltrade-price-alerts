@@ -11,21 +11,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
-      - name: Run Weltrade price checker
+      - name: Inspect MT5 client
+        run: |
+          python -c "import inspect, importlib.metadata; from pymt5 import MT5WebClient; print('Package version:', importlib.metadata.version('mt5-web-client')); print('Login signature:', inspect.signature(MT5WebClient.login))"
+
+      - name: Run price alert script
         env:
           WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
+          WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
         run: python -u check_alerts.py
