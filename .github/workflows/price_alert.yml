@@ -22,7 +22,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
+
+      - name: Verify pymt5 version
+        run: |
+          python -m pip show mt5-web-client
+          python -c "import pymt5; print('pymt5 import successful')"
 
       - name: Run Weltrade price alerts
         env:
@@ -30,5 +35,4 @@ jobs:
           WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PYMT5_SERVER: wss://web.metatrader.app/terminal
-
         run: python check_alerts.py
