@@ -45,8 +45,8 @@
   {
     "id": "alert_7",
     "symbol": "SFX Vol 99",
-    "direction": "below",
-    "target": 1508.3375,
-    "active": true
+    "direction": "above",
+    "target": null,
+    "active": false
   }
 ]
