@@ -1,3 +1,4 @@
+
 [
   {
     "id": "alert_1",
@@ -9,9 +10,9 @@
   {
     "id": "alert_2",
     "symbol": "SFX Vol 40",
-    "direction": "above",
-    "target": null,
-    "active": false
+    "direction": "below",
+    "target": 127255.14,
+    "active": true
   },
   {
     "id": "alert_3",
@@ -37,9 +38,9 @@
   {
     "id": "alert_6",
     "symbol": "SFX Vol 20",
-    "direction": "above",
-    "target": null,
-    "active": false
+    "direction": "below",
+    "target": 32507.16,
+    "active": true
   },
   {
     "id": "alert_7",
