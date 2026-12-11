@@ -11,8 +11,8 @@
     "id": "alert_2",
     "symbol": "SFX Vol 40",
     "direction": "above",
-    "target": null,
-    "active": false
+    "target": 134001.15,
+    "active": true
   },
   {
     "id": "alert_3",
