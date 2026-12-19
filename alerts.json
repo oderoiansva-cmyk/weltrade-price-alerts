@@ -1,4 +1,3 @@
-
 [
   {
     "id": "alert_1",
@@ -31,9 +30,9 @@
   {
     "id": "alert_5",
     "symbol": "FX Vol 99",
-    "direction": "below",
-    "target": 51045.915,
-    "active": true
+    "direction": "above",
+    "target": null,
+    "active": false
   },
   {
     "id": "alert_6",
