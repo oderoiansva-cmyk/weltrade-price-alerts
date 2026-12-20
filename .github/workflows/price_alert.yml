@@ -1,4 +1,3 @@
-
 name: Weltrade SyntX - Price Alerts
 
 on:
@@ -92,6 +91,14 @@ jobs:
       - name: Verify MT5 Python integration
         run: |
           python -c "import MetaTrader5 as mt5; print('MetaTrader5 version:', mt5.__version__)"
+
+      - name: Verify live prices for all monitored symbols
+        continue-on-error: true
+        env:
+          WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
+          WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
+          WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
+        run: python -u test_symbols.py
 
       - name: Run Weltrade price alert engine
         env:
