@@ -1,4 +1,3 @@
-
 import os
 import time
 import MetaTrader5 as mt5
@@ -17,6 +16,7 @@ WATCHLIST = [
     "FX Vol 99",
     "SFX Vol 20",
     "SFX Vol 99",
+    "FX Vol 40",
 ]
 
 print("===================================")
@@ -38,7 +38,7 @@ terminal = mt5.terminal_info()
 print("Terminal connected:", terminal.connected if terminal else "Unknown")
 print("Server:", SERVER)
 
-print("\nSelecting seven instruments...")
+print("\nSelecting eight instruments...")
 
 for symbol in WATCHLIST:
     if not mt5.symbol_select(symbol, True):
@@ -57,6 +57,7 @@ print("LIVE PRICE RESULTS")
 print("===================================")
 
 successful = 0
+fx_vol_40_bid_verified = False
 
 for symbol in WATCHLIST:
     tick = mt5.symbol_info_tick(symbol)
@@ -73,17 +74,25 @@ for symbol in WATCHLIST:
     print("Tick timestamp:", tick.time)
     print("Timestamp milliseconds:", tick.time_msc)
 
-    if tick.time_msc > 0 and (tick.bid > 0 or tick.ask > 0 or tick.last > 0):
-        print("LIVE PRICE RECEIVED")
+    valid_bid = tick.time_msc > 0 and tick.bid > 0
+
+    if valid_bid:
+        print("LIVE BID RECEIVED")
         successful += 1
+        if symbol == "FX Vol 40":
+            fx_vol_40_bid_verified = True
     else:
-        print("NO VALID PRICE TICK YET")
+        print("NO VALID LIVE BID TICK")
 
 print("\n===================================")
-print("VALID PRICE COUNT:", successful, "OF", len(WATCHLIST))
+print("VALID LIVE BID COUNT:", successful, "OF", len(WATCHLIST))
+print("FX VOL 40 LIVE BID VERIFIED:", fx_vol_40_bid_verified)
 print("===================================")
 
 mt5.shutdown()
 
+if not fx_vol_40_bid_verified:
+    raise SystemExit("FX Vol 40 did not return a valid live Bid price.")
+
 if successful == 0:
-    raise SystemExit("No valid price ticks received.")
+    raise SystemExit("No valid live Bid prices received.")
