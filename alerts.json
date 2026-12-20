@@ -24,8 +24,8 @@
     "id": "alert_4",
     "symbol": "FX Vol 20",
     "direction": "above",
-    "target": 115349.14,
-    "active": true
+    "target": null,
+    "active": false
   },
   {
     "id": "alert_5",
@@ -52,7 +52,7 @@
     "id": "alert_8",
     "symbol": "FX Vol 40",
     "direction": "below",
-    "target": 220221.56,
-    "active": true
+    "target": null,
+    "active": false
   }
 ]
