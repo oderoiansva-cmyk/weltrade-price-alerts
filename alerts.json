@@ -10,21 +10,21 @@
     "id": "alert_2",
     "symbol": "SFX Vol 40",
     "direction": "below",
-    "target": 116378.35,
-    "active": true
+    "target": null,
+    "active": false
   },
   {
     "id": "alert_3",
     "symbol": "FX Vol 60",
-    "direction": "below",
-    "target": 46008.22,
-    "active": true
+    "direction": "above",
+    "target": null,
+    "active": false
   },
   {
     "id": "alert_4",
     "symbol": "FX Vol 20",
     "direction": "above",
-    "target": 116495.375,
+    "target": 115349.14,
     "active": true
   },
   {
@@ -37,9 +37,9 @@
   {
     "id": "alert_6",
     "symbol": "SFX Vol 20",
-    "direction": "below",
-    "target": null,
-    "active": false
+    "direction": "above",
+    "target": 34758.82,
+    "active": true
   },
   {
     "id": "alert_7",
@@ -47,5 +47,12 @@
     "direction": "above",
     "target": null,
     "active": false
+  },
+  {
+    "id": "alert_8",
+    "symbol": "FX Vol 40",
+    "direction": "below",
+    "target": 220221.56,
+    "active": true
   }
 ]
