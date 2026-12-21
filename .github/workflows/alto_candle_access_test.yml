@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $installer = "$env:RUNNER_TEMP\\weltrade5setup.exe"
+          $installer = "$env:RUNNER_TEMP\weltrade5setup.exe"
           $url = "https://download.terminal.free/cdn/web/weltrade.ltd/mt5/weltrade5setup.exe"
           Invoke-WebRequest -Uri $url -OutFile $installer
           if (!(Test-Path $installer)) { throw "Installer download failed." }
@@ -40,10 +40,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $installer = "$env:RUNNER_TEMP\\weltrade5setup.exe"
-          $installDir = "C:\\MT5"
+          $installer = "$env:RUNNER_TEMP\weltrade5setup.exe"
+          $installDir = "C:\MT5"
           New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-          $process = Start-Process -FilePath $installer -ArgumentList '/auto /path:"C:\\MT5"' -Wait -PassThru
+          $process = Start-Process -FilePath $installer -ArgumentList '/auto /path:"C:\MT5"' -Wait -PassThru
           Write-Host "Installer exit code: $($process.ExitCode)"
           Start-Sleep -Seconds 5
           $terminal = Get-ChildItem -Path $installDir -Filter "terminal64.exe" -Recurse | Select-Object -First 1
