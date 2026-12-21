@@ -6,7 +6,7 @@ import MetaTrader5 as mt5
 LOGIN = int(os.environ["WELTRADE_LOGIN"])
 PASSWORD = os.environ["WELTRADE_PASSWORD"]
 SERVER = os.environ["WELTRADE_SERVER"]
-TERMINAL_PATH = r"C:\\MT5\\terminal64.exe"
+TERMINAL_PATH = r"C:\MT5\terminal64.exe"
 
 SYMBOLS = [
     "FX Vol 80",
@@ -23,7 +23,6 @@ TIMEFRAMES = {
     "H1": mt5.TIMEFRAME_H1,
     "H4": mt5.TIMEFRAME_H4,
 }
-
 BARS_TO_CHECK = 3
 
 
@@ -53,7 +52,7 @@ def main():
         print("ACCOUNT SERVER:", account.server)
 
         for symbol in SYMBOLS:
-            print("\\n" + "=" * 65)
+            print("\n" + "=" * 65)
             print("SYMBOL:", symbol)
 
             if not mt5.symbol_select(symbol, True):
@@ -61,26 +60,28 @@ def main():
                 print("SYMBOL SELECTION: FAILED", error)
                 for tf_name in TIMEFRAMES:
                     total_checks += 1
-                    failed_checks.append(f"{symbol} {tf_name}: symbol selection failed: {error}")
+                    failed_checks.append(
+                        f"{symbol} {tf_name}: symbol selection failed: {error}"
+                    )
                 continue
 
             print("SYMBOL SELECTION: SUCCESS")
 
             for tf_name, timeframe in TIMEFRAMES.items():
                 total_checks += 1
-                print(f"\\nTIMEFRAME: {tf_name}")
+                print(f"\nTIMEFRAME: {tf_name}")
 
                 rates = mt5.copy_rates_from_pos(
-                    symbol,
-                    timeframe,
-                    1,
-                    BARS_TO_CHECK,
+                    symbol, timeframe, 1, BARS_TO_CHECK
                 )
 
                 if rates is None or len(rates) < BARS_TO_CHECK:
                     error = mt5.last_error()
                     count = 0 if rates is None else len(rates)
-                    print(f"CANDLE RETRIEVAL: FAILED (received {count}/{BARS_TO_CHECK})")
+                    print(
+                        f"CANDLE RETRIEVAL: FAILED "
+                        f"(received {count}/{BARS_TO_CHECK})"
+                    )
                     print("MT5 ERROR:", error)
                     failed_checks.append(
                         f"{symbol} {tf_name}: received {count}/{BARS_TO_CHECK}; {error}"
@@ -92,8 +93,7 @@ def main():
 
                 for bar in rates:
                     timestamp = datetime.fromtimestamp(
-                        int(bar["time"]),
-                        tz=timezone.utc,
+                        int(bar["time"]), tz=timezone.utc
                     )
                     print(
                         f"UTC: {timestamp.isoformat()} | "
@@ -106,9 +106,9 @@ def main():
 
     finally:
         mt5.shutdown()
-        print("\\nMT5 CONNECTION CLOSED")
+        print("\nMT5 CONNECTION CLOSED")
 
-    print("\\n" + "=" * 65)
+    print("\n" + "=" * 65)
     print("ALTO CANDLE ACCESS TEST SUMMARY")
     print("=" * 65)
     print("TOTAL CHECKS:", total_checks)
