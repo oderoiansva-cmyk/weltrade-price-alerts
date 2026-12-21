@@ -1,0 +1,64 @@
+name: ALTO - Weltrade Candle Access Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alto-weltrade-candle-test
+  cancel-in-progress: false
+
+jobs:
+  test-candle-access:
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download official Weltrade MT5 installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = "$env:RUNNER_TEMP\\weltrade5setup.exe"
+          $url = "https://download.terminal.free/cdn/web/weltrade.ltd/mt5/weltrade5setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          if (!(Test-Path $installer)) { throw "Installer download failed." }
+          $signature = Get-AuthenticodeSignature $installer
+          Write-Host "Installer signature: $($signature.Status)"
+          if ($signature.Status -ne "Valid") { throw "Installer signature is invalid." }
+
+      - name: Install MT5 terminal
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = "$env:RUNNER_TEMP\\weltrade5setup.exe"
+          $installDir = "C:\\MT5"
+          New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+          $process = Start-Process -FilePath $installer -ArgumentList '/auto /path:"C:\\MT5"' -Wait -PassThru
+          Write-Host "Installer exit code: $($process.ExitCode)"
+          Start-Sleep -Seconds 5
+          $terminal = Get-ChildItem -Path $installDir -Filter "terminal64.exe" -Recurse | Select-Object -First 1
+          if (!$terminal) { throw "MT5 terminal was not found." }
+          Write-Host "MT5 terminal found: $($terminal.FullName)"
+
+      - name: Install Python dependency
+        run: python -m pip install --upgrade pip MetaTrader5
+
+      - name: Verify MT5 Python integration
+        run: python -c "import MetaTrader5 as mt5; print('MetaTrader5 version:', mt5.__version__)"
+
+      - name: Test completed H1 and H4 candle access
+        env:
+          WELTRADE_LOGIN: ${{ secrets.WELTRADE_LOGIN }}
+          WELTRADE_PASSWORD: ${{ secrets.WELTRADE_PASSWORD }}
+          WELTRADE_SERVER: ${{ secrets.WELTRADE_SERVER }}
+        run: python -u test_alto_candles.py
