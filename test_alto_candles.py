@@ -7,7 +7,7 @@ import MetaTrader5 as mt5
 LOGIN = int(os.environ["WELTRADE_LOGIN"])
 PASSWORD = os.environ["WELTRADE_PASSWORD"]
 SERVER = os.environ["WELTRADE_SERVER"]
-TERMINAL_PATH = r"C:\\MT5\\terminal64.exe"
+TERMINAL_PATH = r"C:\MT5\terminal64.exe"
 
 SYMBOLS = [
     "FX Vol 80",
