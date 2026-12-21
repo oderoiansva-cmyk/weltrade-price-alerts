@@ -37,6 +37,8 @@ class StructureResult:
 def _get(row: Any, key: str) -> Any:
     if isinstance(row, Mapping):
         return row[key]
+    if hasattr(row, key):
+        return getattr(row, key)
     return row[key]
 
 
