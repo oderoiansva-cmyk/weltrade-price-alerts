@@ -38,8 +38,8 @@
     "id": "alert_6",
     "symbol": "SFX Vol 20",
     "direction": "above",
-    "target": null,
-    "active": false
+    "target": 34648.37,
+    "active": true
   },
   {
     "id": "alert_7",
@@ -54,5 +54,12 @@
     "direction": "below",
     "target": null,
     "active": false
+  },
+  {
+    "id": "alert_9",
+    "symbol": "SFX Vol 60",
+    "direction": "below",
+    "target": 311741.26,
+    "active": true
   }
 ]
