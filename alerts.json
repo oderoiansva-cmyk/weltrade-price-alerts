@@ -59,7 +59,7 @@
     "id": "alert_9",
     "symbol": "SFX Vol 60",
     "direction": "below",
-    "target": 311741.26,
-    "active": true
+    "target": null,
+    "active": false
   }
 ]
