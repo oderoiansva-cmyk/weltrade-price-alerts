@@ -61,5 +61,12 @@
     "direction": "below",
     "target": null,
     "active": false
+  },
+  {
+    "id": "alert_10",
+    "symbol": "SFX Vol 80",
+    "direction": "below",
+    "target": 60191.01,
+    "active": true
   }
 ]
