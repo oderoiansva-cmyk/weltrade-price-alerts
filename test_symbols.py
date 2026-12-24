@@ -18,6 +18,7 @@ WATCHLIST = [
     "SFX Vol 99",
     "FX Vol 40",
     "SFX Vol 60",
+    "SFX Vol 80",
 ]
 
 print("===================================")
@@ -60,6 +61,7 @@ print("===================================")
 successful = 0
 fx_vol_40_bid_verified = False
 sfx_vol_60_bid_verified = False
+sfx_vol_80_bid_verified = False
 
 for symbol in WATCHLIST:
     tick = mt5.symbol_info_tick(symbol)
@@ -85,6 +87,8 @@ for symbol in WATCHLIST:
             fx_vol_40_bid_verified = True
         if symbol == "SFX Vol 60":
             sfx_vol_60_bid_verified = True
+        if symbol == "SFX Vol 80":
+            sfx_vol_80_bid_verified = True
     else:
         print("NO VALID LIVE BID TICK")
 
@@ -92,6 +96,7 @@ print("\n===================================")
 print("VALID LIVE BID COUNT:", successful, "OF", len(WATCHLIST))
 print("FX VOL 40 LIVE BID VERIFIED:", fx_vol_40_bid_verified)
 print("SFX VOL 60 LIVE BID VERIFIED:", sfx_vol_60_bid_verified)
+print("SFX VOL 80 LIVE BID VERIFIED:", sfx_vol_80_bid_verified)
 print("===================================")
 
 mt5.shutdown()
@@ -101,6 +106,9 @@ if not fx_vol_40_bid_verified:
 
 if not sfx_vol_60_bid_verified:
     raise SystemExit("SFX Vol 60 did not return a valid live Bid price.")
+
+if not sfx_vol_80_bid_verified:
+    raise SystemExit("SFX Vol 80 did not return a valid live Bid price.")
 
 if successful == 0:
     raise SystemExit("No valid live Bid prices received.")
