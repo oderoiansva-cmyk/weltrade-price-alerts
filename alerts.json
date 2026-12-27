@@ -51,9 +51,9 @@
   {
     "id": "alert_8",
     "symbol": "FX Vol 40",
-    "direction": "below",
-    "target": null,
-    "active": false
+    "direction": "above",
+    "target": 226408.26,
+    "active": true
   },
   {
     "id": "alert_9",
